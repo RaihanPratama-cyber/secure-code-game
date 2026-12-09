@@ -1,6 +1,4 @@
-import binascii
 import secrets
-import hashlib
 import os
 import bcrypt
 
@@ -22,13 +20,17 @@ class SHA256_hasher:
 
     # produces the password hash by combining password + salt because hashing
     def password_hash(self, password, salt):
-        password = binascii.hexlify(hashlib.sha256(password.encode()).digest())
+        password = password.encode()
+        if len(password) > 72:
+            raise ValueError("Password too long for bcrypt")
         password_hash = bcrypt.hashpw(password, salt)
         return password_hash.decode('ascii')
 
     # verifies that the hashed password reverses to the plain text version on verification
     def password_verification(self, password, password_hash):
-        password = binascii.hexlify(hashlib.sha256(password.encode()).digest())
+        password = password.encode()
+        if len(password) > 72:
+            raise ValueError("Password too long for bcrypt")
         password_hash = password_hash.encode('ascii')
         return bcrypt.checkpw(password, password_hash)
 
@@ -63,3 +65,16 @@ PASSWORD_HASHER = 'SHA256_hasher'
 
 # Other python modules approved and recommended by the security community include argon2
 # and pbkdf2.
+
+
+class MD5_hasher(SHA256_hasher):
+    """Compatibility alias retained for existing callers/tests.
+
+    Despite the historical name, this does not use MD5; it inherits the
+    bcrypt-based implementation above. Do not use MD5 for passwords.
+    """
+    def password_hash(self, password):
+        return bcrypt.hashpw(password.encode(), bcrypt.gensalt())
+
+    def password_verification(self, password, hashed):
+        return bcrypt.checkpw(password.encode(), hashed)
